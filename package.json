@@ -1,0 +1,7 @@
+{
+    "name": "cyberscan-cli",
+    "private": true,
+    "scripts": {
+        "test": "node --test"
+    }
+}

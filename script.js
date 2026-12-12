@@ -1,17 +1,4 @@
-const readline = require("readline");
-
-const terminal = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout
-});
-
-console.log("\n================================");
-console.log("       CYBERSCAN CLI");
-console.log("    ANALISADOR DE SENHAS");
-console.log("================================\n");
-
-terminal.question("Digite uma senha para analisar: ", (senha) => {
-
+function analisarSenha(senha) {
     let pontos = 0;
     let problemas = [];
 
@@ -49,31 +36,52 @@ terminal.question("Digite uma senha para analisar: ", (senha) => {
         problemas.push("Adicione caracteres especiais.");
     }
 
-    console.log("\n========== RELATÓRIO ==========");
-
-    console.log(`Pontuação: ${pontos}/100`);
-
+    let nivel;
     if (pontos >= 80) {
-        console.log("Nível: SENHA FORTE");
+        nivel = "SENHA FORTE";
     } else if (pontos >= 50) {
-        console.log("Nível: SENHA MODERADA");
+        nivel = "SENHA MODERADA";
     } else {
-        console.log("Nível: SENHA FRACA");
+        nivel = "SENHA FRACA";
     }
 
-    console.log("\nProblemas encontrados:");
+    return { pontos, nivel, problemas };
+}
 
-    if (problemas.length === 0) {
-        console.log("Nenhum problema encontrado!");
-    } else {
-        problemas.forEach((problema, index) => {
-            console.log(`${index + 1}. ${problema}`);
-        });
-    }
+if (require.main === module) {
+    const readline = require("readline");
+    const terminal = readline.createInterface({
+        input: process.stdin,
+        output: process.stdout
+    });
 
     console.log("\n================================");
-    console.log("       ANÁLISE CONCLUÍDA");
+    console.log("       CYBERSCAN CLI");
+    console.log("    ANALISADOR DE SENHAS");
     console.log("================================\n");
 
-    terminal.close();
-});
+    terminal.question("Digite uma senha para analisar: ", (senha) => {
+        const { pontos, nivel, problemas } = analisarSenha(senha);
+
+        console.log("\n========== RELATÓRIO ==========");
+        console.log(`Pontuação: ${pontos}/100`);
+        console.log(`Nível: ${nivel}`);
+        console.log("\nProblemas encontrados:");
+
+        if (problemas.length === 0) {
+            console.log("Nenhum problema encontrado!");
+        } else {
+            problemas.forEach((problema, index) => {
+                console.log(`${index + 1}. ${problema}`);
+            });
+        }
+
+        console.log("\n================================");
+        console.log("       ANÁLISE CONCLUÍDA");
+        console.log("================================\n");
+
+        terminal.close();
+    });
+}
+
+module.exports = { analisarSenha };

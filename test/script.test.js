@@ -1,0 +1,139 @@
+const assert = require("node:assert/strict");
+const { spawnSync } = require("node:child_process");
+const { join } = require("node:path");
+const { test } = require("node:test");
+const { analisarSenha } = require("../script");
+
+test("awards 20 points at each length cutoff", () => {
+    for (const [length, pontos] of [[7, 15], [8, 35], [11, 35], [12, 55]]) {
+        assert.equal(analisarSenha("a".repeat(length)).pontos, pontos, `length ${length}`);
+    }
+});
+
+for (const [senha, regra] of [["A", "uppercase"], ["a", "lowercase"], ["1", "digit"], ["!", "special character"]]) {
+    test(`awards 15 points for a ${regra}`, () => {
+        assert.equal(analisarSenha(senha).pontos, 15);
+        assert.equal(analisarSenha(senha.repeat(2)).pontos, 15);
+    });
+}
+
+test("classifies the closest attainable scores below and at both cutoffs", () => {
+    for (const [senha, pontos, nivel] of [
+        ["Aa1", 45, "SENHA FRACA"],
+        ["abcdefg1", 50, "SENHA MODERADA"],
+        ["Abcdefghijkl", 70, "SENHA MODERADA"],
+        ["Abcdef1!", 80, "SENHA FORTE"]
+    ]) {
+        const resultado = analisarSenha(senha);
+        assert.equal(resultado.pontos, pontos, senha);
+        assert.equal(resultado.nivel, nivel, senha);
+    }
+});
+
+test("reports all missing requirements in order for empty input", () => {
+    assert.deepEqual(analisarSenha(""), {
+        pontos: 0,
+        nivel: "SENHA FRACA",
+        problemas: [
+            "Senha possui menos de 8 caracteres.",
+            "Adicione letras maiúsculas.",
+            "Adicione letras minúsculas.",
+            "Adicione números.",
+            "Adicione caracteres especiais."
+        ]
+    });
+});
+
+test("reports only the missing requirements for a partial match", () => {
+    assert.deepEqual(analisarSenha("abcdefgh").problemas, [
+        "Adicione letras maiúsculas.",
+        "Adicione números.",
+        "Adicione caracteres especiais."
+    ]);
+});
+
+test("keeps the current ASCII-only character rules for Unicode input", () => {
+    assert.deepEqual(analisarSenha("Éé🙂"), {
+        pontos: 15,
+        nivel: "SENHA FRACA",
+        problemas: [
+            "Senha possui menos de 8 caracteres.",
+            "Adicione letras maiúsculas.",
+            "Adicione letras minúsculas.",
+            "Adicione números."
+        ]
+    });
+});
+
+test("counts UTF-16 code units, not visible characters, toward the length bonus", () => {
+    assert.equal(analisarSenha("🙂".repeat(4)).pontos, 35);
+});
+
+test("caps the score at 100 for a very long password that meets every rule", () => {
+    assert.deepEqual(analisarSenha("Ab1!".repeat(25000)), {
+        pontos: 100,
+        nivel: "SENHA FORTE",
+        problemas: []
+    });
+});
+
+const scriptPath = join(__dirname, "..", "script.js");
+
+test("importing the analyzer does not start the CLI", () => {
+    const resultado = spawnSync(process.execPath, ["-e", `require(${JSON.stringify(scriptPath)})`], {
+        encoding: "utf8",
+        timeout: 5000
+    });
+    assert.ifError(resultado.error);
+    assert.equal(resultado.status, 0);
+    assert.equal(resultado.stderr, "");
+    assert.equal(resultado.stdout, "");
+});
+
+test("the CLI reads a password from stdin and prints the complete report", () => {
+    for (const [senha, relatorio] of [
+        ["Abc123!@#xyz", [
+            "Pontuação: 100/100",
+            "Nível: SENHA FORTE",
+            "",
+            "Problemas encontrados:",
+            "Nenhum problema encontrado!"
+        ]],
+        ["abc", [
+            "Pontuação: 15/100",
+            "Nível: SENHA FRACA",
+            "",
+            "Problemas encontrados:",
+            "1. Senha possui menos de 8 caracteres.",
+            "2. Adicione letras maiúsculas.",
+            "3. Adicione números.",
+            "4. Adicione caracteres especiais."
+        ]]
+    ]) {
+        const resultado = spawnSync(process.execPath, [scriptPath], {
+            input: `${senha}\n`,
+            encoding: "utf8",
+            timeout: 5000
+        });
+        assert.ifError(resultado.error);
+        assert.equal(resultado.status, 0);
+        assert.equal(resultado.stderr, "");
+        assert.equal(resultado.stdout, [
+            "",
+            "================================",
+            "       CYBERSCAN CLI",
+            "    ANALISADOR DE SENHAS",
+            "================================",
+            "",
+            "Digite uma senha para analisar: ",
+            "========== RELATÓRIO ==========",
+            ...relatorio,
+            "",
+            "================================",
+            "       ANÁLISE CONCLUÍDA",
+            "================================",
+            "",
+            ""
+        ].join("\n"));
+    }
+});
