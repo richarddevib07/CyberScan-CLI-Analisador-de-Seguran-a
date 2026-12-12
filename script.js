@@ -1,4 +1,5 @@
-function analisarSenha(senha) {
+function analisarSenha(entrada) {
+    const senha = entrada.normalize("NFC");
     let pontos = 0;
     let problemas = [];
     const comprimento = [...senha].length;
@@ -31,7 +32,7 @@ function analisarSenha(senha) {
         problemas.push("Adicione números.");
     }
 
-    if (/[^\p{L}0-9]/u.test(senha)) {
+    if (/[^\p{L}\p{M}0-9]/u.test(senha)) {
         pontos += 15;
     } else {
         problemas.push("Adicione caracteres especiais.");

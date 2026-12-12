@@ -55,7 +55,10 @@ test("reports only the missing requirements for a partial match", () => {
 test("counts accented letters by case, not as special characters", () => {
     for (const [senha, problema] of [
         ["É", "Adicione letras minúsculas."],
-        ["é", "Adicione letras maiúsculas."]
+        ["é", "Adicione letras maiúsculas."],
+        ["E\u0301", "Adicione letras minúsculas."],
+        ["e\u0301", "Adicione letras maiúsculas."],
+        ["q\u0301", "Adicione letras maiúsculas."]
     ]) {
         assert.deepEqual(analisarSenha(senha), {
             pontos: 15,
@@ -67,6 +70,22 @@ test("counts accented letters by case, not as special characters", () => {
                 "Adicione caracteres especiais."
             ]
         });
+    }
+});
+
+test("scores decomposed accents by their NFC length at both cutoffs", () => {
+    for (const [length, pontos, nivel] of [
+        [7, 45, "SENHA FRACA"],
+        [8, 65, "SENHA MODERADA"],
+        [11, 65, "SENHA MODERADA"],
+        [12, 85, "SENHA FORTE"]
+    ]) {
+        const senha = "E\u0301e\u03011" + "a".repeat(length - 3);
+        const problemas = ["Adicione caracteres especiais."];
+        if (length < 8) {
+            problemas.unshift("Senha possui menos de 8 caracteres.");
+        }
+        assert.deepEqual(analisarSenha(senha), { pontos, nivel, problemas });
     }
 });
 
