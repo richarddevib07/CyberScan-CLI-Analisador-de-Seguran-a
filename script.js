@@ -32,7 +32,8 @@ function analisarSenha(entrada) {
         problemas.push("Adicione números.");
     }
 
-    if (/[^\p{L}\p{M}0-9]/u.test(senha)) {
+    const semLetras = senha.replace(/\p{L}\p{M}*/gu, "");
+    if (/[^0-9]/u.test(semLetras)) {
         pontos += 15;
     } else {
         problemas.push("Adicione caracteres especiais.");

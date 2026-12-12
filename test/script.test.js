@@ -73,6 +73,18 @@ test("counts accented letters by case, not as special characters", () => {
     }
 });
 
+test("counts a digit keycap emoji as both a digit and a special character", () => {
+    assert.deepEqual(analisarSenha("1️⃣"), {
+        pontos: 30,
+        nivel: "SENHA FRACA",
+        problemas: [
+            "Senha possui menos de 8 caracteres.",
+            "Adicione letras maiúsculas.",
+            "Adicione letras minúsculas."
+        ]
+    });
+});
+
 test("scores decomposed accents by their NFC length at both cutoffs", () => {
     for (const [length, pontos, nivel] of [
         [7, 45, "SENHA FRACA"],
