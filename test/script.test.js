@@ -52,21 +52,28 @@ test("reports only the missing requirements for a partial match", () => {
     ]);
 });
 
-test("keeps the current ASCII-only character rules for Unicode input", () => {
-    assert.deepEqual(analisarSenha("Éé🙂"), {
-        pontos: 15,
-        nivel: "SENHA FRACA",
-        problemas: [
-            "Senha possui menos de 8 caracteres.",
-            "Adicione letras maiúsculas.",
-            "Adicione letras minúsculas.",
-            "Adicione números."
-        ]
-    });
+test("counts accented letters by case, not as special characters", () => {
+    for (const [senha, problema] of [
+        ["É", "Adicione letras minúsculas."],
+        ["é", "Adicione letras maiúsculas."]
+    ]) {
+        assert.deepEqual(analisarSenha(senha), {
+            pontos: 15,
+            nivel: "SENHA FRACA",
+            problemas: [
+                "Senha possui menos de 8 caracteres.",
+                problema,
+                "Adicione números.",
+                "Adicione caracteres especiais."
+            ]
+        });
+    }
 });
 
-test("counts UTF-16 code units, not visible characters, toward the length bonus", () => {
-    assert.equal(analisarSenha("🙂".repeat(4)).pontos, 35);
+test("uses Unicode code points at both length cutoffs", () => {
+    for (const [length, pontos] of [[4, 15], [7, 15], [8, 35], [11, 35], [12, 55]]) {
+        assert.equal(analisarSenha("🙂".repeat(length)).pontos, pontos, `length ${length}`);
+    }
 });
 
 test("caps the score at 100 for a very long password that meets every rule", () => {

@@ -1,24 +1,25 @@
 function analisarSenha(senha) {
     let pontos = 0;
     let problemas = [];
+    const comprimento = [...senha].length;
 
-    if (senha.length >= 8) {
+    if (comprimento >= 8) {
         pontos += 20;
     } else {
         problemas.push("Senha possui menos de 8 caracteres.");
     }
 
-    if (senha.length >= 12) {
+    if (comprimento >= 12) {
         pontos += 20;
     }
 
-    if (/[A-Z]/.test(senha)) {
+    if (/\p{Lu}/u.test(senha)) {
         pontos += 15;
     } else {
         problemas.push("Adicione letras maiúsculas.");
     }
 
-    if (/[a-z]/.test(senha)) {
+    if (/\p{Ll}/u.test(senha)) {
         pontos += 15;
     } else {
         problemas.push("Adicione letras minúsculas.");
@@ -30,7 +31,7 @@ function analisarSenha(senha) {
         problemas.push("Adicione números.");
     }
 
-    if (/[^a-zA-Z0-9]/.test(senha)) {
+    if (/[^\p{L}0-9]/u.test(senha)) {
         pontos += 15;
     } else {
         problemas.push("Adicione caracteres especiais.");
