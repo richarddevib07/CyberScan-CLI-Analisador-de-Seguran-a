@@ -1,3 +1,6 @@
+const readline = require("node:readline");
+const { Writable } = require("node:stream");
+
 function analisarSenha(entrada) {
     const senha = entrada.normalize("NFC");
     let pontos = 0;
@@ -52,10 +55,14 @@ function analisarSenha(entrada) {
 }
 
 if (require.main === module) {
-    const readline = require("readline");
+    const entradaInterativa = Boolean(process.stdin.isTTY);
     const terminal = readline.createInterface({
         input: process.stdin,
-        output: process.stdout
+        output: entradaInterativa
+            ? new Writable({ write(_chunk, _encoding, callback) { callback(); } })
+            : process.stdout,
+        terminal: entradaInterativa,
+        historySize: 0
     });
 
     console.log("\n================================");
@@ -63,7 +70,17 @@ if (require.main === module) {
     console.log("    ANALISADOR DE SENHAS");
     console.log("================================\n");
 
-    terminal.question("Digite uma senha para analisar: ", (senha) => {
+    const pergunta = "Digite uma senha para analisar: ";
+    if (entradaInterativa) {
+        process.stdout.write(pergunta);
+        terminal.once("SIGINT", () => {
+            process.stdout.write("\n");
+            terminal.close();
+            process.exitCode = 130;
+        });
+    }
+
+    terminal.question(entradaInterativa ? "" : pergunta, (senha) => {
         const { pontos, nivel, problemas } = analisarSenha(senha);
 
         console.log("\n========== RELATÓRIO ==========");
