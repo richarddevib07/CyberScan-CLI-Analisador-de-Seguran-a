@@ -22,6 +22,8 @@ EX:
 node script.js
 ```
 
+Ao digitar interativamente, o CyberScan não exibe os caracteres da senha
+no terminal. Pressione Enter para analisar ou Ctrl+C para cancelar.
 
 ### Objetivo
 

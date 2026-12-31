@@ -117,6 +117,42 @@ test("caps the score at 100 for a very long password that meets every rule", () 
 
 const scriptPath = join(__dirname, "..", "script.js");
 
+function executarTerminalInterativo(input) {
+    return spawnSync(process.execPath, ["-e", `
+        process.stdin.isTTY = true;
+        process.stdin.setRawMode = () => {};
+        process.argv = [process.execPath, ${JSON.stringify(scriptPath)}];
+        require("node:module").runMain();
+    `], { input, encoding: "utf8", timeout: 5000 });
+}
+
+test("interactive input supports editing without echoing the password", () => {
+    const resultado = executarTerminalInterativo("abcX\x7f!\r");
+    assert.ifError(resultado.error);
+    assert.equal(resultado.status, 0);
+    assert.equal(resultado.stderr, "");
+    assert.match(resultado.stdout, /Digite uma senha para analisar: \n/);
+    assert.match(resultado.stdout, /Pontuação: 30\/100/);
+    assert.doesNotMatch(resultado.stdout, /abc|\x1b/);
+});
+
+test("an empty interactive submission prints a weak-password report", () => {
+    const resultado = executarTerminalInterativo("\r");
+    assert.ifError(resultado.error);
+    assert.equal(resultado.status, 0);
+    assert.equal(resultado.stderr, "");
+    assert.match(resultado.stdout, /Pontuação: 0\/100/);
+});
+
+test("Ctrl+C cancels interactive input without exposing it or printing a report", () => {
+    const resultado = executarTerminalInterativo("nao-exibir\x03");
+    assert.ifError(resultado.error);
+    assert.equal(resultado.status, 130);
+    assert.equal(resultado.stderr, "");
+    assert.match(resultado.stdout, /Digite uma senha para analisar: \n/);
+    assert.doesNotMatch(resultado.stdout, /nao-exibir|RELATÓRIO/);
+});
+
 test("importing the analyzer does not start the CLI", () => {
     const resultado = spawnSync(process.execPath, ["-e", `require(${JSON.stringify(scriptPath)})`], {
         encoding: "utf8",
